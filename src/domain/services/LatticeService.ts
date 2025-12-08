@@ -8,6 +8,14 @@ export type SystemType =
   | "TRICLINIC";
 export type CenteringType = "P" | "I" | "F" | "C";
 
+// NUEVO: Tipo de átomo para coloreado
+export type AtomType = "CORNER" | "BODY" | "FACE" | "BASE";
+
+export interface AtomData {
+  fractionalPos: number[];
+  type: AtomType;
+}
+
 export interface LatticeParams {
   a: number;
   b: number;
@@ -24,60 +32,97 @@ export class LatticeService {
     return deg * (Math.PI / 180);
   }
 
-  // Genera los vectores base (x, y, z) a partir de los parámetros a,b,c, ángulos
+  // Helper para crear datos de átomo
+  private static createAtom(pos: number[], type: AtomType): AtomData {
+    return { fractionalPos: pos, type };
+  }
+
+  // Orientación "Y-Up": a y b en plano XZ (suelo), c es altura (Y)
   static calculateVectors(p: LatticeParams) {
     const { a, b, c, alpha, beta, gamma } = p;
 
-    // Vector A: Alineado con eje X
     const va = { x: a, y: 0, z: 0 };
 
-    // Vector B: En el plano XY
     const gRad = this.toRad(gamma);
     const vb = {
       x: b * Math.cos(gRad),
-      y: b * Math.sin(gRad),
-      z: 0,
+      y: 0,
+      z: b * Math.sin(gRad),
     };
 
-    // Vector C: General (Trigonometría esférica)
     const aRad = this.toRad(alpha);
     const bRad = this.toRad(beta);
+    const gSin = Math.sin(gRad);
 
+    // Proyecciones para c (Altura Y, inclinaciones en X/Z)
     const cx = c * Math.cos(bRad);
-    const cy =
-      (c * (Math.cos(aRad) - Math.cos(bRad) * Math.cos(gRad))) / Math.sin(gRad);
-    const cz = Math.sqrt(c ** 2 - cx ** 2 - cy ** 2);
+    // Fórmula general para cz en base a los 3 ángulos
+    const cz = (c * (Math.cos(aRad) - Math.cos(bRad) * Math.cos(gRad))) / gSin;
+    const cy = Math.sqrt(c ** 2 - cx ** 2 - cz ** 2);
 
     const vc = { x: cx, y: cy, z: cz };
 
     return { va, vb, vc };
   }
 
-  // Obtiene posiciones atómicas fraccionarias (0 a 1)
-  static getAtomicBasis(centering: CenteringType): number[][] {
-    const base = [[0, 0, 0]]; // Primitiva (vértices)
+  // Devuelve TODOS los átomos visuales de UNA celda (para vista simple y padding)
+  static getVisualCellPositions(centering: CenteringType): AtomData[] {
+    const corners = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 1, 0],
+      [1, 0, 1],
+      [0, 1, 1],
+      [1, 1, 1],
+    ].map((pos) => this.createAtom(pos, "CORNER"));
 
-    if (centering === "I") base.push([0.5, 0.5, 0.5]); // Cuerpo
-    if (centering === "F")
-      base.push([0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]); // Caras
-    if (centering === "C") base.push([0.5, 0.5, 0], [0.5, 0.5, 0]); // Base C
+    let extra: AtomData[] = [];
+
+    if (centering === "I") {
+      extra = [this.createAtom([0.5, 0.5, 0.5], "BODY")];
+    } else if (centering === "F") {
+      extra = [
+        [0.5, 0.5, 0],
+        [0.5, 0.5, 1], // Base/Techo (Y)
+        [0.5, 0, 0.5],
+        [0.5, 1, 0.5], // Frente/Fondo (Z)
+        [0, 0.5, 0.5],
+        [1, 0.5, 0.5], // Izq/Der (X)
+      ].map((pos) => this.createAtom(pos, "FACE"));
+    } else if (centering === "C") {
+      // Base C (Suelo y Techo en orientación Y-up)
+      extra = [
+        [0.5, 0.5, 0],
+        [0.5, 0.5, 1],
+      ].map((pos) => this.createAtom(pos, "BASE"));
+    }
+
+    return [...corners, ...extra];
+  }
+
+  // Base matemática mínima (para repetición sin superposiciones)
+  static getAtomicBasis(centering: CenteringType): AtomData[] {
+    const base: AtomData[] = [this.createAtom([0, 0, 0], "CORNER")];
+
+    if (centering === "I") base.push(this.createAtom([0.5, 0.5, 0.5], "BODY"));
+    if (centering === "F") {
+      base.push(
+        this.createAtom([0.5, 0.5, 0], "FACE"),
+        this.createAtom([0.5, 0, 0.5], "FACE"),
+        this.createAtom([0, 0.5, 0.5], "FACE")
+      );
+    }
+    if (centering === "C") base.push(this.createAtom([0.5, 0.5, 0], "BASE"));
 
     return base;
   }
 
   static getAtomsPerCell(centering: CenteringType): number {
-    switch (centering) {
-      case "P":
-        return 1;
-      case "I":
-        return 2;
-      case "C":
-        return 2;
-      case "F":
-        return 4;
-      default:
-        return 1;
-    }
+    if (centering === "I" || centering === "C") return 2;
+    if (centering === "F") return 4;
+    return 1;
   }
 
   // Producto mixto de vectores (Volumen del paralelepípedo)

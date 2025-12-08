@@ -51,56 +51,98 @@ function App() {
     };
   }, [latticeParams, radius]);
 
-  // Manejadores
+  // Ajustamos los presets para cumplir las observaciones visuales
   const handleSystemChange = (sys: SystemType) => {
-    // Al cambiar sistema, reseteamos a valores típicos para ese sistema
     let newParams = {
       ...latticeParams,
       system: sys,
       centering: SYSTEM_CONFIG[sys][0],
     };
 
-    // Presets básicos para que se vea bien al cambiar
-    if (sys === "CUBIC")
-      newParams = {
-        ...newParams,
-        a: 2,
-        b: 2,
-        c: 2,
-        alpha: 90,
-        beta: 90,
-        gamma: 90,
-      };
-    if (sys === "TETRAGONAL")
-      newParams = {
-        ...newParams,
-        a: 2,
-        b: 2,
-        c: 3,
-        alpha: 90,
-        beta: 90,
-        gamma: 90,
-      };
-    if (sys === "HEXAGONAL")
-      newParams = {
-        ...newParams,
-        a: 2,
-        b: 2,
-        c: 3,
-        alpha: 90,
-        beta: 90,
-        gamma: 120,
-      };
-    if (sys === "MONOCLINIC")
-      newParams = {
-        ...newParams,
-        a: 2,
-        b: 3,
-        c: 1.5,
-        alpha: 90,
-        beta: 105,
-        gamma: 90,
-      }; // Beta inclinado
+    switch (sys) {
+      case "CUBIC":
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 2,
+          c: 2,
+          alpha: 90,
+          beta: 90,
+          gamma: 90,
+        };
+        break;
+      case "TETRAGONAL":
+        // Lado más largo vertical (c > a)
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 2,
+          c: 3.8,
+          alpha: 90,
+          beta: 90,
+          gamma: 90,
+        };
+        break;
+      case "ORTHORHOMBIC":
+        // Lado más largo vertical (c), base rectangular (a != b)
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 3,
+          c: 4.5,
+          alpha: 90,
+          beta: 90,
+          gamma: 90,
+        };
+        break;
+      case "HEXAGONAL":
+        // Cara hexagonal (rombo) hacia arriba. c es la altura.
+        // gamma 120 crea el rombo perfecto en el suelo.
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 2,
+          c: 3,
+          alpha: 90,
+          beta: 90,
+          gamma: 120,
+        };
+        break;
+      case "TRIGONAL":
+        newParams = {
+          ...newParams,
+          a: 2.2,
+          b: 2.2,
+          c: 2.2,
+          alpha: 70,
+          beta: 70,
+          gamma: 70,
+        };
+        break;
+      case "MONOCLINIC":
+        // Lado largo vertical. Beta inclinado.
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 3,
+          c: 4,
+          alpha: 90,
+          beta: 105,
+          gamma: 90,
+        };
+        break;
+      case "TRICLINIC":
+        newParams = {
+          ...newParams,
+          a: 2,
+          b: 2.5,
+          c: 3.5,
+          alpha: 75,
+          beta: 80,
+          gamma: 100,
+        };
+        break;
+    }
 
     setLatticeParams(newParams);
   };
@@ -152,7 +194,7 @@ function App() {
 
           {/* Toggle Repetir */}
           <GlassPanel
-            className="p-2 flex items-center gap-2 cursor-pointer"
+            className="p-2 flex items-end gap-2 cursor-pointer"
             onClick={() => setIsRepeated(!isRepeated)}
           >
             <div
@@ -177,7 +219,7 @@ function App() {
               <div className="text-2xl font-bold text-slate-800">
                 {stats.n}{" "}
                 <span className="text-sm font-normal text-slate-500">
-                  at/celda
+                  átomos/celda
                 </span>
               </div>
               <div
@@ -191,7 +233,7 @@ function App() {
           </GlassPanel>
 
           {/* Controles Principales (Derecha) */}
-          <GlassPanel className="w-full md:w-80 flex flex-col gap-4">
+          <GlassPanel className="w-full mb-16 md:mb-0 md:w-80 flex flex-col gap-4">
             {/* Centrado */}
             <div>
               <span className="text-xs text-slate-400 font-bold block mb-2">
