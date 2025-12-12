@@ -1,38 +1,11 @@
-export type SystemType =
-  | "CUBIC"
-  | "TETRAGONAL"
-  | "ORTHORHOMBIC"
-  | "HEXAGONAL"
-  | "TRIGONAL"
-  | "MONOCLINIC"
-  | "TRICLINIC";
-export type CenteringType = "P" | "I" | "F" | "C";
-
-// NUEVO: Tipo de átomo para coloreado
-export type AtomType = "CORNER" | "BODY" | "FACE" | "BASE";
-
-export interface AtomData {
-  fractionalPos: number[];
-  type: AtomType;
-}
-
-export interface LatticeParams {
-  a: number;
-  b: number;
-  c: number;
-  alpha: number;
-  beta: number;
-  gamma: number;
-  system: SystemType;
-  centering: CenteringType;
-}
+import type { AtomData, AtomType } from "../models/Models";
+import type { LatticeParams, CenteringType } from "../models/Models";
 
 export class LatticeService {
   private static toRad(deg: number) {
     return deg * (Math.PI / 180);
   }
 
-  // Helper para crear datos de átomo
   private static createAtom(pos: number[], type: AtomType): AtomData {
     return { fractionalPos: pos, type };
   }
@@ -56,7 +29,6 @@ export class LatticeService {
 
     // Proyecciones para c (Altura Y, inclinaciones en X/Z)
     const cx = c * Math.cos(bRad);
-    // Fórmula general para cz en base a los 3 ángulos
     const cz = (c * (Math.cos(aRad) - Math.cos(bRad) * Math.cos(gRad))) / gSin;
     const cy = Math.sqrt(c ** 2 - cx ** 2 - cz ** 2);
 

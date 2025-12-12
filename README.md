@@ -1,75 +1,99 @@
-# React + TypeScript + Vite
+# ⚛️ Simulador 3D de Redes de Bravais
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Una herramienta web interactiva diseñada para estudiantes y profesionales de Física del Estado Sólido y Química. Este simulador permite visualizar, manipular y analizar en tiempo real las **14 Redes de Bravais** y los **7 Sistemas Cristalinos**, facilitando la comprensión de conceptos abstractos como la celda unitaria, el factor de empaquetamiento y la periodicidad cristalina.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 🚀 Características Principales
 
-## React Compiler
+- **Visualización de los 7 Sistemas Cristalinos:** Cúbico, Tetragonal, Ortorrómbico, Hexagonal, Trigonal, Monoclínico y Triclínico.
+- **14 Redes de Bravais:** Soporte completo para centrados Primitivo (P), en el Cuerpo (I), en las Caras (F) y en las Bases (C).
+- **Renderizado 3D en Tiempo Real:** Manipulación orbital (zoom, rotación) fluida gracias a la aceleración por GPU.
+- **Cálculos Dinámicos:**
+  - Cálculo automático del **Factor de Empaquetamiento (FE)**.
+  - Detección de colisiones atómicas (FE \> 74%).
+  - Conteo de átomos por celda unitaria.
+- **Modo de Repetición (Red 3x3):** Visualización de la estructura macroscópica mediante instanciado de celdas, incluyendo lógica de "padding" para cerrar visualmente los bordes de la estructura.
+- **Lógica Hexagonal Avanzada:** Simulación correcta del prisma hexagonal mediante la rotación de celdas rómbicas unitarias.
+- **Codificación por Colores:**
+  - 🔵 Vértices (Corners)
+  - 🔴 Centro del Cuerpo (Body)
+  - 🟢 Centro de Caras (Faces)
+  - 🟡 Centro de Bases (Base)
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+---
 
-Note: This will impact Vite dev & build performances.
+## 🛠️ Stack Tecnológico
 
-## Expanding the ESLint configuration
+Este proyecto utiliza un stack moderno enfocado en el rendimiento y la escalabilidad:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Core:** [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- **Build Tool:** [Vite](https://vitejs.dev/)
+- **Gráficos 3D:**
+  - [Three.js](https://threejs.org/): Motor de renderizado.
+  - [React Three Fiber (R3F)](https://docs.pmnd.rs/react-three-fiber): Integración declarativa de Three.js en React.
+  - [Drei](https://github.com/pmndrs/drei): Utilidades para cámaras, controles y entorno.
+- **Estilos & UI:** [Tailwind CSS](https://tailwindcss.com/) (Diseño minimalista estilo "Glassmorphism").
+- **Matemáticas:** Lógica personalizada para álgebra vectorial y trigonometría esférica.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Architecture (Clean Architecture)
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+El proyecto sigue los principios de la **Arquitectura Hexagonal (Ports and Adapters)** aplicada al Frontend, desacoplando la lógica matemática de la capa de presentación (UI/3D). Esto permite que las reglas físicas sean independientes de la lógica de renderizado.
+
+### Estructura de Directorios
+
+```text
+src/
+├── domain/                 # 🧠 NÚCLEO (Lógica Pura)
+│   ├── models/             # Tipos (LatticeParams, AtomType, etc.)
+│   └── services/           # LatticeService.ts (Cálculo de vectores, posiciones, FE)
+│
+├── presentation/           # 🎨 CAPA DE INTERFAZ (UI + 3D)
+│   ├── components/         # Componentes UI (GlassPanel, Sliders)
+│   ├── scene/              # Componentes R3F (LatticeModel, Atoms)
+│
+├── App.tsx                 # Inyección de dependencias y Estado Global
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Flujo de Datos
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1.  **Input:** El usuario modifica un parámetro (ej. Ángulo $\gamma$) en la UI.
+2.  **Domain:** `LatticeService` recalcula los vectores base $(\vec{a}, \vec{b}, \vec{c})$ y las posiciones atómicas usando trigonometría pura.
+3.  **Presentation:** React actualiza el estado y R3F renderiza eficientemente los cambios usando `InstancedMesh` para mantener 60 FPS incluso con cientos de átomos.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+---
+
+## 📦 Instalación y Uso
+
+Este proyecto utiliza **pnpm** (recomendado) o npm.
+
+1.  **Clonar el repositorio:**
+
+    ```bash
+    git clone https://github.com/luisrojass/bravais-lattice-simulator.git
+    cd bravais-lattice-simulator
+    ```
+
+2.  **Instalar dependencias:**
+
+    ```bash
+    pnpm install
+    ```
+
+3.  **Correr servidor de desarrollo:**
+
+    ```bash
+    pnpm dev
+    ```
+
+4.  **Construir para producción:**
+
+    ```bash
+    pnpm build
+    ```
+
+---
+
+Distribuido bajo la licencia MIT. Ver [LICENSE](./LICENSE) para más información.
